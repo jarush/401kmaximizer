@@ -49,9 +49,10 @@
 
             <div class="mb-3">
               <label for="baseElectiveDeferralLimit" class="form-label">IRS Base Deferral Limit</label>
-              <div class="input-group">
+              <div class="input-group has-validation">
                 <span class="input-group-text">$</span>
                 <input type="number" id="baseElectiveDeferralLimit" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -60,6 +61,7 @@
               <div class="input-group">
                 <span class="input-group-text">$</span>
                 <input type="number" id="catchUpElectiveDeferralLimit" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -68,6 +70,7 @@
               <div class="input-group">
                 <span class="input-group-text">$</span>
                 <input type="number" id="totalContributionLimit" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -81,24 +84,28 @@
               <div class="input-group">
                 <span class="input-group-text">%</span>
                 <input type="number" id="companyMatchPct" class="form-control" value="6" min="0" max="100">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
             <div class="mb-3">
               <label for="firstPaycheckDate" class="form-label">First Paycheck Date of Year</label>
               <input type="date" id="firstPaycheckDate" class="form-control">
+              <div class="invalid-feedback"></div>
             </div>
 
             <div class="mb-3">
               <label for="paycheckDate" class="form-label">Current Paycheck Date</label>
               <input type="date" id="paycheckDate" class="form-control">
+              <div class="invalid-feedback"></div>
             </div>
 
             <div class="mb-3">
               <label for="paycheckGross" class="form-label">Paycheck Gross Income</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" id="paycheckGross" class="form-control" min="0">
+                <input type="number" id="paycheckGross" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -106,7 +113,8 @@
               <label for="paycheckYtdGross" class="form-label">Paycheck YTD Gross Income</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" id="paycheckYtdGross" class="form-control" min="0">
+                <input type="number" id="paycheckYtdGross" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -114,7 +122,8 @@
               <label for="paycheckYtdPreTaxContrib" class="form-label">Paycheck YTD Pre-Tax Contributions</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" id="paycheckYtdPreTaxContrib" class="form-control" min="0">
+                <input type="number" id="paycheckYtdPreTaxContrib" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -122,7 +131,8 @@
               <label for="paycheckYtdRothContrib" class="form-label">Paycheck YTD Roth Contributions</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" id="paycheckYtdRothContrib" class="form-control" min="0">
+                <input type="number" id="paycheckYtdRothContrib" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -130,7 +140,8 @@
               <label for="paycheckYtdPostTaxContrib" class="form-label">Paycheck YTD Post-Tax Contributions</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" id="paycheckYtdPostTaxContrib" class="form-control" min="0">
+                <input type="number" id="paycheckYtdPostTaxContrib" class="form-control" value="0" min="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
 
@@ -138,7 +149,8 @@
               <label for="futurePostTaxContribPct" class="form-label">Future Post-Tax Contribution Percentage</label>
               <div class="input-group">
                 <span class="input-group-text">%</span>
-                <input type="number" id="futurePostTaxContribPct" class="form-control" value="0" min="0" max="100">
+                <input type="number" id="futurePostTaxContribPct" class="form-control" value="0" min="0" max="0">
+                <div class="invalid-feedback"></div>
               </div>
             </div>
           </form>

@@ -72,58 +72,147 @@ function calculate() {
   renderResults(inputs, paycheckCounts, strategy, paychecks);
 }
 
-function parseInputs() {
-  const inputs = {
-    ageBracket: $('#ageBracket').val(),
-    overrideLimits: $('#overrideLimits').is(':checked'),
-    baseElectiveDeferralLimit: parseFloat($('#baseElectiveDeferralLimit').val()) || 0,
-    catchUpElectiveDeferralLimit: parseFloat($('#catchUpElectiveDeferralLimit').val()) || 0,
-    totalContributionLimit: parseFloat($('#totalContributionLimit').val()) || 0,
-    priorYearHighEarner: $('#priorYearHighEarner').is(':checked'),
-    companyMatchPct: parseFloat($('#companyMatchPct').val()) || 0,
-    firstPaycheckDateStr: $('#firstPaycheckDate').val(),
-    paycheckDateStr: $('#paycheckDate').val(),
-    paycheckGross: parseFloat($('#paycheckGross').val()) || 0,
-    paycheckYtdGross: parseFloat($('#paycheckYtdGross').val()) || 0,
-    paycheckYtdPreTaxContrib: parseFloat($('#paycheckYtdPreTaxContrib').val()) || 0,
-    paycheckYtdRothContrib: parseFloat($('#paycheckYtdRothContrib').val()) || 0,
-    paycheckYtdPostTaxContrib: parseFloat($('#paycheckYtdPostTaxContrib').val()) || 0,
-    futurePostTaxContribPct: parseFloat($('#futurePostTaxContribPct').val()) || 0,
-  };
+function setFieldError(selector, message) {
+  const $el = $(selector);
+  $el.addClass('is-invalid');
+  $el.siblings('.invalid-feedback').text(message);
+}
 
-  if (!inputs.ageBracket ||
-      inputs.baseElectiveDeferralLimit <= 0 ||
-      inputs.catchUpElectiveDeferralLimit < 0 ||
-      inputs.totalContributionLimit <= 0 ||
-      inputs.companyMatchPct < 0 ||
-      !inputs.firstPaycheckDateStr ||
-      !inputs.paycheckDateStr ||
-      inputs.paycheckGross <= 0 ||
-      inputs.paycheckYtdGross <= 0 ||
-      inputs.paycheckYtdPreTaxContrib < 0 ||
-      inputs.paycheckYtdRothContrib < 0 ||
-      inputs.paycheckYtdPostTaxContrib < 0 ||
-      inputs.futurePostTaxContribPct < 0) {
-    return null;
+function clearFieldError(selector) {
+  const $el = $(selector);
+  $el.removeClass('is-invalid');
+  $el.siblings('.invalid-feedback').text('');
+}
+
+function parseInputs() {
+  const inputs = serializeInputs();
+  let valid = true;
+
+  if (inputs.baseElectiveDeferralLimit < 0) {
+    setFieldError('#baseElectiveDeferralLimit',
+        'Base deferral limit cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#baseElectiveDeferralLimit');
   }
 
-  // Convert the date strings to Temporal.PlainDate objects
-  try {
-    inputs.firstPaycheckDate = Temporal.PlainDate.from(inputs.firstPaycheckDateStr);
-    inputs.paycheckDate = Temporal.PlainDate.from(inputs.paycheckDateStr);
-  } catch {
-    return null;
+  if (inputs.catchUpElectiveDeferralLimit < 0) {
+    setFieldError('#catchUpElectiveDeferralLimit',
+        'Catch-up limit cannot be negative');
+    valid = false;
+  } else if (inputs.ageBracket === 'under-50' &&
+      inputs.catchUpElectiveDeferralLimit !== 0) {
+    setFieldError('#catchUpElectiveDeferralLimit',
+        'Catch-up limit must be $0 for Under 50 age group');
+    valid = false;
+  } else {
+    clearFieldError('#catchUpElectiveDeferralLimit');
+  }
+
+  if (inputs.totalContributionLimit < 0) {
+    setFieldError('#totalContributionLimit',
+        'Total contribution limit cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#totalContributionLimit');
+  }
+
+  if (inputs.companyMatchPct < 0 || inputs.companyMatchPct > 100) {
+    setFieldError('#companyMatchPct',
+        'Company match must be between 0% and 100%');
+    valid = false;
+  } else {
+    clearFieldError('#companyMatchPct');
+  }
+
+  if (inputs.paycheckGross < 0) {
+    setFieldError('#paycheckGross',
+        'Paycheck gross income cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#paycheckGross');
+  }
+
+  if (inputs.paycheckYtdGross < 0) {
+    setFieldError('#paycheckYtdGross',
+        'Paycheck YTD gross income cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#paycheckYtdGross');
+  }
+
+  if (inputs.paycheckYtdPreTaxContrib < 0) {
+    setFieldError('#paycheckYtdPreTaxContrib',
+        'YTD pre-tax contributions cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#paycheckYtdPreTaxContrib');
+  }
+
+  if (inputs.paycheckYtdRothContrib < 0) {
+    setFieldError('#paycheckYtdRothContrib',
+        'YTD Roth contributions cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#paycheckYtdRothContrib');
+  }
+
+  if (inputs.paycheckYtdPostTaxContrib < 0) {
+    setFieldError('#paycheckYtdPostTaxContrib',
+        'YTD post-tax contributions cannot be negative');
+    valid = false;
+  } else {
+    clearFieldError('#paycheckYtdPostTaxContrib');
+  }
+
+  if (inputs.futurePostTaxContribPct < 0 || inputs.futurePostTaxContribPct > 100) {
+    setFieldError('#futurePostTaxContribPct',
+        'Post-tax percentage must be between 0% and 100%');
+    valid = false;
+  } else {
+    clearFieldError('#futurePostTaxContribPct');
+  }
+
+  if (inputs.firstPaycheckDate !== '') {
+    try {
+      inputs.firstPaycheckDate = Temporal.PlainDate.from(inputs.firstPaycheckDate);
+      clearFieldError('#firstPaycheckDate');
+    } catch {
+      setFieldError('#firstPaycheckDate', 'Invalid first paycheck date format');
+      valid = false;
+    }
+  } else {
+    clearFieldError('#firstPaycheckDate');
+    valid = false;
+  }
+
+  if (inputs.paycheckDate !== '') {
+    try {
+      inputs.paycheckDate = Temporal.PlainDate.from(inputs.paycheckDate);
+      clearFieldError('#paycheckDate');
+    } catch {
+      setFieldError('#paycheckDate', 'Invalid paycheck date format');
+      valid = false;
+    }
+  } else {
+    clearFieldError('#paycheckDate');
+    valid = false;
   }
 
   // Make sure the paycheck date doesn't come before the first paycheck date
-  if (Temporal.PlainDate.compare(inputs.paycheckDate, inputs.firstPaycheckDate) < 0) {
-    return null;
+  if (inputs.paycheckDate instanceof Temporal.PlainDate &&
+      inputs.firstPaycheckDate instanceof Temporal.PlainDate) {
+    if (Temporal.PlainDate.compare(inputs.paycheckDate, inputs.firstPaycheckDate) < 0) {
+      setFieldError('#paycheckDate', 'Paycheck cannot come before first paycheck date');
+      valid = false;
+    } else {
+      clearFieldError('#paycheckDate');
+    }
   }
 
-  // Compute the max elective deferral limit (base + catch-up elective deferrals)
-  inputs.maxElectiveDeferralLimit = inputs.ageBracket === 'under-50'
-    ? inputs.baseElectiveDeferralLimit
-    : inputs.baseElectiveDeferralLimit + inputs.catchUpElectiveDeferralLimit;
+  if (!valid) {
+    return null;
+  }
 
   return inputs;
 }
@@ -185,7 +274,13 @@ function updateIrsLimits() {
 
 function updateCatchUpVisibility() {
   const ageBracket = $('#ageBracket').val() || 'under-50';
-  $('.catchup').toggleClass('d-none', ageBracket === 'under-50');
+  if (ageBracket === 'under-50') {
+    $('.catchup').addClass('d-none');
+    $('#catchUpElectiveDeferralLimit').val(0);
+    $('#priorYearHighEarner').prop('checked', false);
+  } else {
+    $('.catchup').removeClass('d-none');
+  }
 }
 
 function getPaycheckCounts(firstPaycheckDate, paycheckDate) {
@@ -213,7 +308,8 @@ function getPaycheckCounts(firstPaycheckDate, paycheckDate) {
 function calculateStrategy(inputs, paycheckCounts) {
   // Compute how much has been contributed and how much remains
   const totalElectiveDeferral = inputs.paycheckYtdPreTaxContrib + inputs.paycheckYtdRothContrib;
-  const remainingElectiveDeferral = Math.max(0, inputs.maxElectiveDeferralLimit - totalElectiveDeferral);
+  const maxElectiveDeferralLimit = inputs.baseElectiveDeferralLimit + inputs.catchUpElectiveDeferralLimit;
+  const remainingElectiveDeferral = Math.max(0, maxElectiveDeferralLimit - totalElectiveDeferral);
 
   // Check if it's not possible to adjust contributions to maximize deferrals
   if (paycheckCounts.remaining <= 0 || remainingElectiveDeferral <= 0) {
@@ -594,7 +690,7 @@ function renderChart(inputs, paycheckCounts, paychecks, strategy) {
   // Update the limit lines
   const n = paychecks.length;
   chartInstance.data.datasets[4].data = Array(n).fill(inputs.baseElectiveDeferralLimit);
-  chartInstance.data.datasets[5].data = Array(n).fill(inputs.maxElectiveDeferralLimit);
+  chartInstance.data.datasets[5].data = Array(n).fill(inputs.baseElectiveDeferralLimit + inputs.catchUpElectiveDeferralLimit);
   chartInstance.data.datasets[6].data = Array(n).fill(inputs.totalContributionLimit);
 
   // Hide non-applicable datasets
@@ -611,39 +707,49 @@ function renderChart(inputs, paycheckCounts, paychecks, strategy) {
   chartInstance.update();
 }
 
-function exportJson() {
-  const inputs = parseInputs();
-  if (!inputs) {
-    alert('Cannot export: Please fix input parameters');
-    return;
-  }
+function serializeInputs() {
+  const data = {};
 
-  // Clean-up the input
-  inputs.firstPaycheckDate = inputs.firstPaycheckDateStr;
-  inputs.paycheckDate = inputs.paycheckDateStr;
-  delete inputs.firstPaycheckDateStr;
-  delete inputs.paycheckDateStr;
-  delete inputs.maxElectiveDeferralLimit;
+  $('#inputs').find('input, select').each(function() {
+    if (!this.id) {
+      return;
+    }
+
+    if (this.type === 'checkbox') {
+      data[this.id] = this.checked;
+    } else if (this.type === 'number') {
+      data[this.id] = parseFloat(this.value) || 0;
+    } else {
+      data[this.id] = this.value;
+    }
+  });
+
+  return data;
+}
+
+function exportJson() {
+  // Serialize the input into a JSON string
+  const data = serializeInputs();
+  const jsonString = JSON.stringify(data, null, 2);
+
+  // Create a blob from the JSON, and create a URL pointing to the blob
+  const blob = new Blob([jsonString], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
 
   // Generate the date stamp (YYYY-MM-DD)
   const dateStamp = Temporal.Now.plainDateISO().toString();
 
-  // Serialize the string, turn it into a blob, and make a url pointing to the blob
-  const jsonString = JSON.stringify(inputs, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  // Create a link that points to our blob
+  // Create a link that points to the JSON blob
   const link = document.createElement('a');
   link.href = url;
   link.download = `401k-maximizer-${dateStamp}.json`;
 
-  // Append the link to the document, click it, then remove it
+  // Add, trigger, and remove the link
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
 
-  // Delay revocation to ensure the browser reads the blob
+  // Clean-up the URL after it's had a chance to trigger
   setTimeout(() => URL.revokeObjectURL(url), 100);
 }
 
