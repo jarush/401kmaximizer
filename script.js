@@ -17,6 +17,12 @@ const IrsLimitsByYear = {
     combined: 72000,
     catchUp: 8000,
     enhancedCatchUp: 11250
+  },
+  2027: {
+    preTax: 25500,
+    combined: 75000,
+    catchUp: 8500,
+    enhancedCatchUp: 11750
   }
 };
 
