@@ -31,110 +31,117 @@
         <section class="card p-4 h-100">
           <h3 class="mb-3 pb-2 border-bottom">Parameters</h3>
 
-          <div class="mb-3">
-            <label for="ageBracket" class="form-label">Age Bracket at End of Year</label>
-            <select id="ageBracket" class="form-select">
-              <option value="under-50" selected>Under 50</option>
-              <option value="50-59">Ages 50 – 59</option>
-              <option value="60-63">Ages 60 – 63 (Enhanced Catch-up)</option>
-              <option value="64-plus">Ages 64+</option>
-            </select>
-          </div>
-
-          <div class="mb-3">
-            <label for="baseElectiveDeferralLimit" class="form-label">IRS Base Deferral Limit</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="baseElectiveDeferralLimit" class="form-control" value="25500" min="0">
+          <form id="inputs">
+            <div class="mb-3">
+              <label for="ageBracket" class="form-label">Age Bracket at End of Year</label>
+              <select id="ageBracket" class="form-select">
+                <option value="under-50" selected>Under 50</option>
+                <option value="50-59">Ages 50 – 59</option>
+                <option value="60-63">Ages 60 – 63 (Enhanced Catch-up)</option>
+                <option value="64-plus">Ages 64+</option>
+              </select>
             </div>
-          </div>
 
-          <div class="mb-3 catchup d-none">
-            <label for="catchUpElectiveDeferralLimit" class="form-label">IRS Catch-Up Deferral Limit</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="catchUpElectiveDeferralLimit" class="form-control" value="8500" min="0">
+            <div class="mb-3">
+              <input type="checkbox" id="overrideLimits" class="form-check-input">
+              <label for="overrideLimits" class="form-check-label">Override IRS Limits</label>
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="totalContributionLimit" class="form-label">IRS Total Contribution Limit (Deferrals + Post-Tax + Match)</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="totalContributionLimit" class="form-control" value="75000" min="0">
+            <div class="mb-3">
+              <label for="baseElectiveDeferralLimit" class="form-label">IRS Base Deferral Limit</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="baseElectiveDeferralLimit" class="form-control" value="0" min="0">
+              </div>
             </div>
-          </div>
 
-          <div class="mb-3 catchup d-none">
-            <input type="checkbox" id="priorYearHighEarner" class="form-check-input" value="">
-            <label for="priorYearHighEarner" class="form-check-label">High-Earner Roth Catch-Up</label>
-          </div>
-
-          <div class="mb-3">
-            <label for="companyMatchPct" class="form-label">Company Match Percentage</label>
-            <div class="input-group">
-              <span class="input-group-text">%</span>
-              <input type="number" id="companyMatchPct" class="form-control" value="6" min="0" max="100">
+            <div class="mb-3 catchup d-none">
+              <label for="catchUpElectiveDeferralLimit" class="form-label">IRS Catch-Up Deferral Limit</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="catchUpElectiveDeferralLimit" class="form-control" value="0" min="0">
+              </div>
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="firstPaycheckDate" class="form-label">First Paycheck Date of Year</label>
-            <input type="date" id="firstPaycheckDate" class="form-control">
-          </div>
-
-          <div class="mb-3">
-            <label for="paycheckDate" class="form-label">Current Paycheck Date</label>
-            <input type="date" id="paycheckDate" class="form-control">
-          </div>
-
-          <div class="mb-3">
-            <label for="paycheckGross" class="form-label">Paycheck Gross Income</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="paycheckGross" class="form-control" min="0">
+            <div class="mb-3">
+              <label for="totalContributionLimit" class="form-label">IRS Total Contribution Limit (Deferrals + Post-Tax + Match)</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="totalContributionLimit" class="form-control" value="0" min="0">
+              </div>
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="paycheckYtdGross" class="form-label">Paycheck YTD Gross Income</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="paycheckYtdGross" class="form-control" min="0">
+            <div class="mb-3 catchup d-none">
+              <input type="checkbox" id="priorYearHighEarner" class="form-check-input" value="">
+              <label for="priorYearHighEarner" class="form-check-label">High-Earner Roth Catch-Up</label>
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="paycheckYtdPreTaxContrib" class="form-label">Paycheck YTD Pre-Tax Contributions</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="paycheckYtdPreTaxContrib" class="form-control" min="0">
+            <div class="mb-3">
+              <label for="companyMatchPct" class="form-label">Company Match Percentage</label>
+              <div class="input-group">
+                <span class="input-group-text">%</span>
+                <input type="number" id="companyMatchPct" class="form-control" value="6" min="0" max="100">
+              </div>
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="paycheckYtdRothContrib" class="form-label">Paycheck YTD Roth Contributions</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="paycheckYtdRothContrib" class="form-control" min="0">
+            <div class="mb-3">
+              <label for="firstPaycheckDate" class="form-label">First Paycheck Date of Year</label>
+              <input type="date" id="firstPaycheckDate" class="form-control">
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="paycheckYtdPostTaxContrib" class="form-label">Paycheck YTD Post-Tax Contributions</label>
-            <div class="input-group">
-              <span class="input-group-text">$</span>
-              <input type="number" id="paycheckYtdPostTaxContrib" class="form-control" min="0">
+            <div class="mb-3">
+              <label for="paycheckDate" class="form-label">Current Paycheck Date</label>
+              <input type="date" id="paycheckDate" class="form-control">
             </div>
-          </div>
 
-          <div class="mb-3">
-            <label for="futurePostTaxContribPct" class="form-label">Future Post-Tax Contribution Percentage</label>
-            <div class="input-group">
-              <span class="input-group-text">%</span>
-              <input type="number" id="futurePostTaxContribPct" class="form-control" value="0" min="0" max="100">
+            <div class="mb-3">
+              <label for="paycheckGross" class="form-label">Paycheck Gross Income</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="paycheckGross" class="form-control" min="0">
+              </div>
             </div>
-          </div>
+
+            <div class="mb-3">
+              <label for="paycheckYtdGross" class="form-label">Paycheck YTD Gross Income</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="paycheckYtdGross" class="form-control" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="paycheckYtdPreTaxContrib" class="form-label">Paycheck YTD Pre-Tax Contributions</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="paycheckYtdPreTaxContrib" class="form-control" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="paycheckYtdRothContrib" class="form-label">Paycheck YTD Roth Contributions</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="paycheckYtdRothContrib" class="form-control" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="paycheckYtdPostTaxContrib" class="form-label">Paycheck YTD Post-Tax Contributions</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" id="paycheckYtdPostTaxContrib" class="form-control" min="0">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="futurePostTaxContribPct" class="form-label">Future Post-Tax Contribution Percentage</label>
+              <div class="input-group">
+                <span class="input-group-text">%</span>
+                <input type="number" id="futurePostTaxContribPct" class="form-control" value="0" min="0" max="100">
+              </div>
+            </div>
+          </form>
 
           <div class="mb-3">
             <div class="row g-2">

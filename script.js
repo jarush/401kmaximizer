@@ -1,32 +1,30 @@
 // IRS limits to sanity check the user's inputs
 const IrsLimitsByYear = {
   2024: {
-    preTax: 23000,
-    combined: 69000,
+    baseElective: 23000,
     catchUp: 7500,
-    enhancedCatchUp: 7500
+    enhancedCatchUp: 7500,
+    totalContribution: 69000
   },
   2025: {
-    preTax: 23500,
-    combined: 70000,
+    baseElective: 23500,
     catchUp: 7500,
-    enhancedCatchUp: 11250
+    enhancedCatchUp: 11250,
+    totalContribution: 70000
   },
   2026: {
-    preTax: 24500,
-    combined: 72000,
+    baseElective: 24500,
     catchUp: 8000,
-    enhancedCatchUp: 11250
+    enhancedCatchUp: 11250,
+    totalContribution: 72000
   },
   2027: {
-    preTax: 25500,
-    combined: 75000,
+    baseElective: 25500,
     catchUp: 8500,
-    enhancedCatchUp: 11750
+    enhancedCatchUp: 11750,
+    totalContribution: 75000
   }
 };
-
-const MsPerDay = 24 * 60 * 60 * 1000;
 
 let chartInstance = null;
 
@@ -39,12 +37,22 @@ $(document).ready(() => {
 
   // Add handler to show/hide catch-up fields
   $('#ageBracket').change(function() {
-    $('.catchup').toggleClass('d-none', $(this).val() === 'under-50');
+    updateIrsLimits();
+    updateCatchUpVisibility();
   });
 
-  // Add handlers to recalculate when input changes
-  $('select, input[type="checkbox"]').on('change', calculate);
-  $('input').not('[type="checkbox"]').on('input', calculate);
+  // Update IRS defaults when the paycheck year or override checkbox changes
+  $('#firstPaycheckDate, #overrideLimits').on('change', updateIrsLimits);
+
+  // Prevent the form from submitting
+  $('#inputs').on('submit', (e) => e.preventDefault());
+
+  // Add a handler to automatically recalculate
+  $('#inputs').on('change input', 'input, select', calculate);
+
+  // Initialize the IRS limits
+  updateIrsLimits();
+  updateCatchUpVisibility();
 
   // Initial calculation
   calculate();
@@ -67,6 +75,7 @@ function calculate() {
 function parseInputs() {
   const inputs = {
     ageBracket: $('#ageBracket').val(),
+    overrideLimits: $('#overrideLimits').is(':checked'),
     baseElectiveDeferralLimit: parseFloat($('#baseElectiveDeferralLimit').val()) || 0,
     catchUpElectiveDeferralLimit: parseFloat($('#catchUpElectiveDeferralLimit').val()) || 0,
     totalContributionLimit: parseFloat($('#totalContributionLimit').val()) || 0,
@@ -98,11 +107,18 @@ function parseInputs() {
     return null;
   }
 
-  // Convert the date strings to date objects
-  const [y1, m1, d1] = inputs.firstPaycheckDateStr.split('-').map(Number);
-  inputs.firstPaycheckDate = new Date(y1, m1 - 1, d1);
-  const [y2, m2, d2] = inputs.paycheckDateStr.split('-').map(Number);
-  inputs.paycheckDate = new Date(y2, m2 - 1, d2);
+  // Convert the date strings to Temporal.PlainDate objects
+  try {
+    inputs.firstPaycheckDate = Temporal.PlainDate.from(inputs.firstPaycheckDateStr);
+    inputs.paycheckDate = Temporal.PlainDate.from(inputs.paycheckDateStr);
+  } catch {
+    return null;
+  }
+
+  // Make sure the paycheck date doesn't come before the first paycheck date
+  if (Temporal.PlainDate.compare(inputs.paycheckDate, inputs.firstPaycheckDate) < 0) {
+    return null;
+  }
 
   // Compute the max elective deferral limit (base + catch-up elective deferrals)
   inputs.maxElectiveDeferralLimit = inputs.ageBracket === 'under-50'
@@ -112,25 +128,79 @@ function parseInputs() {
   return inputs;
 }
 
+function getExpectedIrsLimits(year, ageBracket) {
+  const irsLimits = IrsLimitsByYear[year];
+  if (!irsLimits) {
+    return null;
+  }
+
+  let catchUp = 0;
+  if (ageBracket === '50-59' || ageBracket === '64-plus') {
+    catchUp = irsLimits.catchUp;
+  } else if (ageBracket === '60-63') {
+    catchUp = irsLimits.enhancedCatchUp;
+  }
+
+  return {
+    baseElectiveDeferralLimit: irsLimits.baseElective,
+    catchUpElectiveDeferralLimit: catchUp,
+    totalContributionLimit: irsLimits.totalContribution + catchUp
+  };
+}
+
+function updateIrsLimits() {
+  // Default to the current year
+  let year = Temporal.Now.plainDateISO().year;
+
+  // Update to the first paycheck's year if it's a valid date
+  const firstPaycheckDateStr = $('#firstPaycheckDate').val();
+  if (firstPaycheckDateStr) {
+    try {
+      year = Temporal.PlainDate.from(firstPaycheckDateStr).year;
+    } catch {
+    }
+  }
+
+  const ageBracket = $('#ageBracket').val() || 'under-50';
+
+  const defaults = getExpectedIrsLimits(year, ageBracket);
+  if (!defaults) {
+    // Unknown year: disable override toggle and unlock limit inputs for manual entry
+    $('#overrideLimits').prop({ checked: false, disabled: true });
+    $('#baseElectiveDeferralLimit').prop('disabled', false);
+    $('#catchUpElectiveDeferralLimit').prop('disabled', false);
+    $('#totalContributionLimit').prop('disabled', false);
+  } else if ($('#overrideLimits').prop('disabled', false).is(':checked')) {
+    // Unlock limits if the user wants to override or we don't know the limits
+    $('#baseElectiveDeferralLimit').prop('disabled', false);
+    $('#catchUpElectiveDeferralLimit').prop('disabled', false);
+    $('#totalContributionLimit').prop('disabled', false);
+  } else {
+    // Lock down limits if we're using the defaults
+    $('#baseElectiveDeferralLimit').val(defaults.baseElectiveDeferralLimit).prop('disabled', true);
+    $('#catchUpElectiveDeferralLimit').val(defaults.catchUpElectiveDeferralLimit).prop('disabled', true);
+    $('#totalContributionLimit').val(defaults.totalContributionLimit).prop('disabled', true);
+  }
+}
+
+function updateCatchUpVisibility() {
+  const ageBracket = $('#ageBracket').val() || 'under-50';
+  $('.catchup').toggleClass('d-none', ageBracket === 'under-50');
+}
+
 function getPaycheckCounts(firstPaycheckDate, paycheckDate) {
-  const currentYear = firstPaycheckDate.getFullYear();
-  const nextYearStart = new Date(currentYear + 1, 0, 1);
+  const currentYear = firstPaycheckDate.year;
+  const nextYearStart = Temporal.PlainDate.from({ year: currentYear + 1, month: 1, day: 1 });
 
-  // Calculate the current paycheck index (Math.round shields against DST shifts)
-  const currentIndex = (Math.round((paycheckDate - firstPaycheckDate) / MsPerDay) / 14);
+  // Calculate the current paycheck index (round to handle irregular paydays)
+  const currentIndex = Math.round(firstPaycheckDate.until(paycheckDate).days / 14);
 
-  // Calculate the total number of paychecks in the year
-  let total = Math.ceil(((nextYearStart - firstPaycheckDate) / MsPerDay) / 14);
+  // Calculate the total number of paychecks
+  let total = Math.ceil(firstPaycheckDate.until(nextYearStart).days / 14);
 
-  // Compute the last pay date
-  const finalPayDate = new Date(firstPaycheckDate);
-  finalPayDate.setDate(firstPaycheckDate.getDate() + (total * 14));
-
-  // Check if the final pay date would be on New Year's Day of next year
-  if (finalPayDate.getFullYear() === currentYear + 1 &&
-      finalPayDate.getMonth() === 0 &&
-      finalPayDate.getDate() === 1) {
-    // Add an extra paycheck because the holiday payday is moved to this year
+  // Add an extra paycheck if the final payday lands on Jan 1 of next year
+  const finalPayDate = firstPaycheckDate.add({ days: total * 14 });
+  if (finalPayDate.equals(nextYearStart)) {
     total++;
   }
 
@@ -181,10 +251,9 @@ function getPaychecks(inputs, paycheckCounts, strategy) {
   const ytdMatch = inputs.paycheckYtdGross * (approximatePastMatchRate / 100);
 
   for (let i = 0; i < paycheckCounts.total; i++) {
-    // Calculate the calendar date for this paycheck
-    const payDate = new Date(inputs.firstPaycheckDate);
-    payDate.setDate(inputs.firstPaycheckDate.getDate() + (i * 14));
-    const payDateStr = payDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    // Calculate the paycheck date for this paycheck
+    const payDate = inputs.firstPaycheckDate.add({ days: i * 14 });
+    const payDateStr = payDate.toLocaleString(undefined, { month: 'short', day: 'numeric' });
 
     if (i <= paycheckCounts.currentIndex) {
       // Estimate historical paychecks
@@ -244,6 +313,7 @@ function resetResults() {
   $('#val-new-pretax-contrib').text('$0.00');
   $('#val-new-posttax-contrib').text('$0.00');
   $('#val-projected-pretax').text('$0.00');
+  $('#val-projected-roth').text('$0.00');
   $('#val-projected-posttax').text('$0.00');
   $('#val-projected-match').text('$0.00');
   $('#val-projected-total').text('$0.00');
@@ -253,7 +323,6 @@ function resetResults() {
     chartInstance.data.datasets.forEach(dataset => { dataset.data = []; });
     chartInstance.update();
   }
-  return;
 }
 
 function renderResults(inputs, paycheckCounts, strategy, paychecks) {
@@ -272,11 +341,11 @@ function renderResults(inputs, paycheckCounts, strategy, paychecks) {
 
   // Create the schedule bullet list
   const $ul = $('<ul>');
-  if (paycheckCounts.remaining == 0) {
+  if (paycheckCounts.remaining === 0) {
     $ul.append($('<li>').html('<strong>No More Paychecks:</strong> There are no more paychecks remaining to try and maximize contributions.'));
   } else if (strategy.initialPct === 0) {
     $ul.append($('<li>').html('<strong>Fully Funded:</strong> Elective deferral limit already reached.'));
-  } else if (strategy.initialPct == 100) {
+  } else if (strategy.initialPct === 100) {
     $ul.append($('<li>').html('<strong>Short-fall:</strong> You will likely not maximize your contributions even if you set your rate to <strong>100%</strong>.'));
   } else {
     // Start with what should be done today
@@ -285,13 +354,13 @@ function renderResults(inputs, paycheckCounts, strategy, paychecks) {
     // Add when contributions need to be updated (if needed)
     if (strategy.switchPaycheckIndex < (paycheckCounts.total - 1) &&
         strategy.futurePct >= 0) {
-      // Project the target paycheck date to switch contributions
-      const targetPaycheckDate = new Date(inputs.firstPaycheckDate.getTime() + strategy.switchPaycheckIndex * 14 * MsPerDay);
-      const targetPaycheckDateStr = targetPaycheckDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      // Calculate the target paycheck date to switch contributions
+      const targetPaycheckDate = inputs.firstPaycheckDate.add({ days: strategy.switchPaycheckIndex * 14 });
+      const targetPaycheckDateStr = targetPaycheckDate.toLocaleString(undefined, { month: 'short', day: 'numeric' });
 
       // Step back 13 days to find the adjustment reminder date
-      const adjustDate = new Date(targetPaycheckDate.getTime() - 13 * MsPerDay);
-      const adjustDateStr = adjustDate.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      const adjustDate = targetPaycheckDate.subtract({ days: 13 });
+      const adjustDateStr = adjustDate.toLocaleString(undefined, { month: 'short', day: 'numeric' });
 
       $ul.append($('<li>').html(`On <strong>${adjustDateStr}</strong> change your rate to <strong>${strategy.futurePct}%</strong> so it processes in time for your <strong>${targetPaycheckDateStr}</strong> paycheck.`));
     } else {
@@ -315,36 +384,23 @@ function renderResults(inputs, paycheckCounts, strategy, paychecks) {
   }
 
   // Add a warning if the limits seem fishy
-  const selectedYear = inputs.firstPaycheckDate.getFullYear();
-  const irsLimits = IrsLimitsByYear[selectedYear];
+  const selectedYear = inputs.firstPaycheckDate.year;
+  const irsLimits = getExpectedIrsLimits(selectedYear, inputs.ageBracket);
   if (irsLimits) {
-    // Check if the user's inputs deviate from that year's official IRS defaults
-    let expBaseElectiveDeferralLimit = irsLimits.preTax;
-    let expCatchUpElectiveDeferralLimit = 0;
-    let expContributionLimit = irsLimits.combined;
-
-    // Adjust expected defaults dynamically based on the age bracket choice
-    if (inputs.ageBracket === '50-59' || inputs.ageBracket === '64-plus') {
-      expCatchUpElectiveDeferralLimit = irsLimits.catchUp;
-    } else if (inputs.ageBracket === '60-63') {
-      expCatchUpElectiveDeferralLimit = irsLimits.enhancedCatchUp;
-    }
-    expContributionLimit += expCatchUpElectiveDeferralLimit;
-
-    if (inputs.baseElectiveDeferralLimit !== expBaseElectiveDeferralLimit) {
+    if (inputs.baseElectiveDeferralLimit !== irsLimits.baseElectiveDeferralLimit) {
       $ul.append($('<li>')
         .addClass('text-danger')
-        .text(`Warning: Base elective limit $${inputs.baseElectiveDeferralLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${expBaseElectiveDeferralLimit.toLocaleString()}).`));
+        .text(`Warning: Base elective limit $${inputs.baseElectiveDeferralLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${irsLimits.baseElectiveDeferralLimit.toLocaleString()}).`));
     }
-    if (inputs.ageBracket !== 'under-50' && inputs.catchUpElectiveDeferralLimit !== expCatchUpElectiveDeferralLimit) {
+    if (inputs.ageBracket !== 'under-50' && inputs.catchUpElectiveDeferralLimit !== irsLimits.catchUpElectiveDeferralLimit) {
       $ul.append($('<li>')
         .addClass('text-danger')
-        .text(`Warning: Catch-up elective limit $${inputs.catchUpElectiveDeferralLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${expCatchUpElectiveDeferralLimit.toLocaleString()}).`));
+        .text(`Warning: Catch-up elective limit $${inputs.catchUpElectiveDeferralLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${irsLimits.catchUpElectiveDeferralLimit.toLocaleString()}).`));
     }
-    if (inputs.totalContributionLimit !== expContributionLimit) {
+    if (inputs.totalContributionLimit !== irsLimits.totalContributionLimit) {
       $ul.append($('<li>')
         .addClass('text-danger')
-        .text(`Warning: Total contribution limit $${inputs.totalContributionLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${expContributionLimit.toLocaleString()}).`));
+        .text(`Warning: Total contribution limit $${inputs.totalContributionLimit.toLocaleString()} differs from ${selectedYear} IRS defaults ($${irsLimits.totalContributionLimit.toLocaleString()}).`));
     }
   } else {
     const $link = $('<a>', {
@@ -393,7 +449,7 @@ function initChart() {
             const options = context.chart.options;
             if (idx === options.switchIdx) {
               return '#dd6b20'; // Orange
-            } else if (idx < options.historyLimit) {
+            } else if (idx <= options.historyLimit) {
               return '#718096'; // Grey
             } else {
               return '#2b6cb0'; // Blue
@@ -545,6 +601,7 @@ function renderChart(inputs, paycheckCounts, paychecks, strategy) {
   const lastPaycheck = paychecks[paychecks.length - 1];
   chartInstance.data.datasets[1].hidden = lastPaycheck.roth === 0;
   chartInstance.data.datasets[2].hidden = lastPaycheck.postTax === 0;
+  chartInstance.data.datasets[5].hidden = inputs.ageBracket === 'under-50';
   chartInstance.data.datasets[6].hidden = lastPaycheck.postTax === 0;
 
   // Update the Y-axis max
@@ -569,10 +626,7 @@ function exportJson() {
   delete inputs.maxElectiveDeferralLimit;
 
   // Generate the date stamp (YYYY-MM-DD)
-  const now = new Date();
-  const dateStamp = now.getFullYear() + '-'
-    + String(now.getMonth() + 1).padStart(2, '0') + '-'
-    + String(now.getDate()).padStart(2, '0');
+  const dateStamp = Temporal.Now.plainDateISO().toString();
 
   // Serialize the string, turn it into a blob, and make a url pointing to the blob
   const jsonString = JSON.stringify(inputs, null, 2);
@@ -595,38 +649,40 @@ function exportJson() {
 
 function importJson(e) {
   const file = e.target.files[0];
-  if (!file) return;
+  if (!file) {
+    return;
+  }
 
   const reader = new FileReader();
   reader.onload = function(evt) {
     try {
       const data = JSON.parse(evt.target.result);
 
-      // Populate the HTML with the data
-      Object.keys(data).forEach((key) => {
-        const $el = $(`#${key}`);
-        if ($el.is(':checkbox')) {
-          $el.prop('checked', data[key] === true);
+      // Populate the inputs with the data
+      $('#inputs').find('input, select').each(function() {
+        const id = this.id;
+        if (!id || !Object.hasOwn(data, id)) {
+          // Skip inputs where we don't have data that matches the id
+          return;
+        }
+
+        if (this.type === 'checkbox') {
+          $(this).prop('checked', data[id] === true);
         } else {
-          $el.val(data[key]);
+          $(this).val(data[id]);
         }
       });
 
-      switch (data['ageBracket']) {
-        case 'under-50':
-          $('.catchup').addClass('d-none');
-          break;
-        default:
-          $('.catchup').removeClass('d-none');
-          break;
-      }
-
+      updateIrsLimits();
+      updateCatchUpVisibility();
       calculate();
-      $('#load-input').val('');
     } catch (err) {
       console.error('Error parsing file:', err);
       alert('Error parsing file: Invalid file structure or format.');
+    } finally {
+      $('#load-input').val('');
     }
   };
   reader.readAsText(file);
 }
+
