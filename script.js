@@ -130,6 +130,7 @@ function parseInputs() {
         'Paycheck gross income cannot be negative');
     valid = false;
   } else {
+    valid = inputs.paycheckGross > 0;
     clearFieldError('#paycheckGross');
   }
 
